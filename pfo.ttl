@@ -1,0 +1,371 @@
+@prefix rdf:    <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs:   <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix owl:    <http://www.w3.org/2002/07/owl#> .
+@prefix xsd:    <http://www.w3.org/2001/XMLSchema#> .
+@prefix schema: <http://schema.org/> .
+@prefix skos:   <http://www.w3.org/2004/02/skos/core#> .
+@prefix pfo:    <https://sflinter.github.io/personal-finance-ontology#> .
+
+# =============================================================================
+# Personal Finance Ontology (PFO)
+# =============================================================================
+
+pfo: a owl:Ontology ;
+    rdfs:label "Personal Finance Ontology" ;
+    rdfs:comment "An RDF vocabulary for personal finance data. Extends schema.org with classes and properties for double-entry bookkeeping, bank statements, investment securities, and transaction scheduling." ;
+    owl:versionInfo "0.1.0" .
+
+# =============================================================================
+# Classes
+# =============================================================================
+
+# -- Accounts --
+
+pfo:Account a owl:Class ;
+    rdfs:subClassOf schema:FinancialProduct ;
+    rdfs:label "Account" ;
+    rdfs:comment "A generic financial account. Use schema.org subtypes (BankAccount, CreditCard, LoanOrCredit, InvestmentOrDeposit) where applicable." .
+
+pfo:RealEstateAccount a owl:Class ;
+    rdfs:subClassOf pfo:Account ;
+    rdfs:label "Real Estate Account" ;
+    rdfs:comment "An account tracking real estate property value." .
+
+# -- Categories --
+
+pfo:IncomeCategory a owl:Class ;
+    rdfs:subClassOf skos:Concept ;
+    rdfs:label "Income Category" ;
+    rdfs:comment "A category for classifying income (e.g., Salary, Interest). Hierarchical via skos:broader." .
+
+pfo:ExpenseCategory a owl:Class ;
+    rdfs:subClassOf skos:Concept ;
+    rdfs:label "Expense Category" ;
+    rdfs:comment "A category for classifying expenses (e.g., Food, Rent). Hierarchical via skos:broader." .
+
+# -- Transactions --
+
+pfo:Transaction a owl:Class ;
+    rdfs:label "Transaction" ;
+    rdfs:comment "A financial transaction consisting of one or more line items (splits). The sum of all line item amounts should be zero (double-entry bookkeeping)." .
+
+pfo:LineItem a owl:Class ;
+    rdfs:label "Line Item" ;
+    rdfs:comment "A single split within a transaction, recording an amount against an account or category." .
+
+# -- Statements --
+
+pfo:BankStatement a owl:Class ;
+    rdfs:label "Bank Statement" ;
+    rdfs:comment "A reconciliation statement for an account covering a date range with beginning and ending balances." .
+
+# -- Securities --
+
+pfo:Holding a owl:Class ;
+    rdfs:label "Holding" ;
+    rdfs:comment "A current portfolio position: shares held of a security in an investment account." .
+
+pfo:SecurityIncome a owl:Class ;
+    rdfs:label "Security Income" ;
+    rdfs:comment "An income event from a security (dividend, interest, capital gain distribution)." .
+
+pfo:SecurityPrice a owl:Class ;
+    rdfs:label "Security Price" ;
+    rdfs:comment "A historical price record for a security (OHLCV data)." .
+
+# -- Templates & Scheduling --
+
+pfo:TransactionTemplate a owl:Class ;
+    rdfs:label "Transaction Template" ;
+    rdfs:comment "A reusable template for creating transactions, with predefined line items." .
+
+pfo:LineItemTemplate a owl:Class ;
+    rdfs:label "Line Item Template" ;
+    rdfs:comment "A line item within a transaction template." .
+
+pfo:ImportRule a owl:Class ;
+    rdfs:label "Import Rule" ;
+    rdfs:comment "A rule for matching imported bank transactions to templates, using a regex pattern." .
+
+pfo:ScheduledTransaction a owl:Class ;
+    rdfs:label "Scheduled Transaction" ;
+    rdfs:comment "A recurring transaction schedule based on a template." .
+
+# =============================================================================
+# Properties — Account
+# =============================================================================
+
+pfo:accountType a owl:DatatypeProperty ;
+    rdfs:label "account type" ;
+    rdfs:comment "Human-readable account type (e.g., Checking, Savings, Credit Card)." ;
+    rdfs:domain pfo:Account ;
+    rdfs:range xsd:string .
+
+pfo:accountClass a owl:DatatypeProperty ;
+    rdfs:label "account class" ;
+    rdfs:comment "Numeric account classification code." ;
+    rdfs:domain pfo:Account ;
+    rdfs:range xsd:integer .
+
+pfo:balance a owl:DatatypeProperty ;
+    rdfs:label "balance" ;
+    rdfs:comment "Current account balance." ;
+    rdfs:range xsd:decimal .
+
+pfo:hidden a owl:DatatypeProperty ;
+    rdfs:label "hidden" ;
+    rdfs:comment "Whether the entity is hidden from default views." ;
+    rdfs:range xsd:boolean .
+
+pfo:fullName a owl:DatatypeProperty ;
+    rdfs:label "full name" ;
+    rdfs:comment "Fully qualified name including parent hierarchy (e.g., 'Food:Groceries')." ;
+    rdfs:range xsd:string .
+
+# =============================================================================
+# Properties — Category
+# =============================================================================
+
+pfo:categoryType a owl:DatatypeProperty ;
+    rdfs:label "category type" ;
+    rdfs:comment "Whether the category is 'income' or 'expense'." ;
+    rdfs:range xsd:string .
+
+# =============================================================================
+# Properties — Transaction & Line Item
+# =============================================================================
+
+pfo:lineItem a owl:ObjectProperty ;
+    rdfs:label "line item" ;
+    rdfs:comment "Links a transaction to its line items (splits)." ;
+    rdfs:domain pfo:Transaction ;
+    rdfs:range pfo:LineItem .
+
+pfo:transaction a owl:ObjectProperty ;
+    rdfs:label "transaction" ;
+    rdfs:comment "Links a line item back to its parent transaction." ;
+    rdfs:domain pfo:LineItem ;
+    rdfs:range pfo:Transaction ;
+    owl:inverseOf pfo:lineItem .
+
+pfo:account a owl:ObjectProperty ;
+    rdfs:label "account" ;
+    rdfs:comment "Links an entity to its associated account." ;
+    rdfs:range pfo:Account .
+
+pfo:transactionType a owl:DatatypeProperty ;
+    rdfs:label "transaction type" ;
+    rdfs:comment "Type of transaction (e.g., deposit, withdrawal, transfer, buy, sell, dividend)." ;
+    rdfs:domain pfo:Transaction ;
+    rdfs:range xsd:string .
+
+pfo:cleared a owl:DatatypeProperty ;
+    rdfs:label "cleared" ;
+    rdfs:comment "Whether the transaction or line item has been cleared/reconciled." ;
+    rdfs:range xsd:boolean .
+
+pfo:voided a owl:DatatypeProperty ;
+    rdfs:label "voided" ;
+    rdfs:comment "Whether the transaction has been voided." ;
+    rdfs:domain pfo:Transaction ;
+    rdfs:range xsd:boolean .
+
+pfo:tag a owl:ObjectProperty ;
+    rdfs:label "tag" ;
+    rdfs:comment "Links a line item to a tag (schema:DefinedTerm)." ;
+    rdfs:domain pfo:LineItem ;
+    rdfs:range schema:DefinedTerm .
+
+pfo:statement a owl:ObjectProperty ;
+    rdfs:label "statement" ;
+    rdfs:comment "Links a line item to the bank statement it was reconciled against." ;
+    rdfs:domain pfo:LineItem ;
+    rdfs:range pfo:BankStatement .
+
+# =============================================================================
+# Properties — Statement
+# =============================================================================
+
+pfo:beginningBalance a owl:DatatypeProperty ;
+    rdfs:label "beginning balance" ;
+    rdfs:comment "Statement opening balance." ;
+    rdfs:domain pfo:BankStatement ;
+    rdfs:range xsd:decimal .
+
+pfo:endingBalance a owl:DatatypeProperty ;
+    rdfs:label "ending balance" ;
+    rdfs:comment "Statement closing balance." ;
+    rdfs:domain pfo:BankStatement ;
+    rdfs:range xsd:decimal .
+
+pfo:reconciledLineItemCount a owl:DatatypeProperty ;
+    rdfs:label "reconciled line item count" ;
+    rdfs:comment "Number of line items reconciled against this statement." ;
+    rdfs:domain pfo:BankStatement ;
+    rdfs:range xsd:integer .
+
+pfo:isBalanced a owl:DatatypeProperty ;
+    rdfs:label "is balanced" ;
+    rdfs:comment "Whether the statement reconciliation balances." ;
+    rdfs:domain pfo:BankStatement ;
+    rdfs:range xsd:boolean .
+
+# =============================================================================
+# Properties — Security & Investment
+# =============================================================================
+
+pfo:security a owl:ObjectProperty ;
+    rdfs:label "security" ;
+    rdfs:comment "Links to the security (stock, fund, etc.)." ;
+    rdfs:range schema:FinancialProduct .
+
+pfo:securityType a owl:DatatypeProperty ;
+    rdfs:label "security type" ;
+    rdfs:comment "Numeric security type code." ;
+    rdfs:range xsd:integer .
+
+pfo:shares a owl:DatatypeProperty ;
+    rdfs:label "shares" ;
+    rdfs:comment "Number of shares." ;
+    rdfs:range xsd:decimal .
+
+pfo:costBasis a owl:DatatypeProperty ;
+    rdfs:label "cost basis" ;
+    rdfs:comment "Total cost basis of a holding." ;
+    rdfs:range xsd:decimal .
+
+pfo:marketValue a owl:DatatypeProperty ;
+    rdfs:label "market value" ;
+    rdfs:comment "Current market value of a holding." ;
+    rdfs:range xsd:decimal .
+
+pfo:lastPrice a owl:DatatypeProperty ;
+    rdfs:label "last price" ;
+    rdfs:comment "Most recent price per share." ;
+    rdfs:range xsd:decimal .
+
+pfo:lastPriceDate a owl:DatatypeProperty ;
+    rdfs:label "last price date" ;
+    rdfs:comment "Date of the most recent price." ;
+    rdfs:range xsd:date .
+
+pfo:tradeType a owl:DatatypeProperty ;
+    rdfs:label "trade type" ;
+    rdfs:comment "Type of trade (e.g., buy, sell, buy-to-open, sell-to-close)." ;
+    rdfs:domain schema:TradeAction ;
+    rdfs:range xsd:string .
+
+pfo:commission a owl:DatatypeProperty ;
+    rdfs:label "commission" ;
+    rdfs:comment "Trading commission paid." ;
+    rdfs:domain schema:TradeAction ;
+    rdfs:range xsd:decimal .
+
+pfo:incomeType a owl:DatatypeProperty ;
+    rdfs:label "income type" ;
+    rdfs:comment "Type of security income (e.g., dividend, interest, capital-gain)." ;
+    rdfs:domain pfo:SecurityIncome ;
+    rdfs:range xsd:string .
+
+# -- Price OHLCV --
+
+pfo:closePrice a owl:DatatypeProperty ;
+    rdfs:label "close price" ;
+    rdfs:domain pfo:SecurityPrice ;
+    rdfs:range xsd:decimal .
+
+pfo:openPrice a owl:DatatypeProperty ;
+    rdfs:label "open price" ;
+    rdfs:domain pfo:SecurityPrice ;
+    rdfs:range xsd:decimal .
+
+pfo:highPrice a owl:DatatypeProperty ;
+    rdfs:label "high price" ;
+    rdfs:domain pfo:SecurityPrice ;
+    rdfs:range xsd:decimal .
+
+pfo:lowPrice a owl:DatatypeProperty ;
+    rdfs:label "low price" ;
+    rdfs:domain pfo:SecurityPrice ;
+    rdfs:range xsd:decimal .
+
+pfo:adjustedClosePrice a owl:DatatypeProperty ;
+    rdfs:label "adjusted close price" ;
+    rdfs:domain pfo:SecurityPrice ;
+    rdfs:range xsd:decimal .
+
+pfo:volume a owl:DatatypeProperty ;
+    rdfs:label "volume" ;
+    rdfs:domain pfo:SecurityPrice ;
+    rdfs:range xsd:decimal .
+
+# =============================================================================
+# Properties — Templates & Scheduling
+# =============================================================================
+
+pfo:template a owl:ObjectProperty ;
+    rdfs:label "template" ;
+    rdfs:comment "Links to the associated transaction template." ;
+    rdfs:range pfo:TransactionTemplate .
+
+pfo:active a owl:DatatypeProperty ;
+    rdfs:label "active" ;
+    rdfs:comment "Whether the template or schedule is active." ;
+    rdfs:range xsd:boolean .
+
+pfo:fixedAmount a owl:DatatypeProperty ;
+    rdfs:label "fixed amount" ;
+    rdfs:comment "Whether the amount is fixed or variable." ;
+    rdfs:range xsd:boolean .
+
+pfo:lastAppliedDate a owl:DatatypeProperty ;
+    rdfs:label "last applied date" ;
+    rdfs:comment "Date the template was last used to create a transaction." ;
+    rdfs:domain pfo:TransactionTemplate ;
+    rdfs:range xsd:date .
+
+pfo:accountRef a owl:DatatypeProperty ;
+    rdfs:label "account reference" ;
+    rdfs:comment "String reference to an account (used in templates and rules where the account may be a placeholder)." ;
+    rdfs:range xsd:string .
+
+pfo:accountName a owl:DatatypeProperty ;
+    rdfs:label "account name" ;
+    rdfs:comment "Display name of the referenced account." ;
+    rdfs:range xsd:string .
+
+pfo:pattern a owl:DatatypeProperty ;
+    rdfs:label "pattern" ;
+    rdfs:comment "Regex pattern for matching imported transactions." ;
+    rdfs:domain pfo:ImportRule ;
+    rdfs:range xsd:string .
+
+pfo:payee a owl:DatatypeProperty ;
+    rdfs:label "payee" ;
+    rdfs:comment "Payee name to assign when the import rule matches." ;
+    rdfs:domain pfo:ImportRule ;
+    rdfs:range xsd:string .
+
+pfo:nextDate a owl:DatatypeProperty ;
+    rdfs:label "next date" ;
+    rdfs:comment "Next scheduled occurrence date." ;
+    rdfs:domain pfo:ScheduledTransaction ;
+    rdfs:range xsd:date .
+
+pfo:repeatInterval a owl:DatatypeProperty ;
+    rdfs:label "repeat interval" ;
+    rdfs:comment "Repeat interval unit (e.g., 4=monthly, 5=yearly)." ;
+    rdfs:domain pfo:ScheduledTransaction ;
+    rdfs:range xsd:integer .
+
+pfo:repeatMultiplier a owl:DatatypeProperty ;
+    rdfs:label "repeat multiplier" ;
+    rdfs:comment "Multiplier for the repeat interval (e.g., 2 for every 2 months)." ;
+    rdfs:domain pfo:ScheduledTransaction ;
+    rdfs:range xsd:integer .
+
+pfo:reminderDays a owl:DatatypeProperty ;
+    rdfs:label "reminder days" ;
+    rdfs:comment "Number of days before the next date to show a reminder." ;
+    rdfs:domain pfo:ScheduledTransaction ;
+    rdfs:range xsd:integer .
